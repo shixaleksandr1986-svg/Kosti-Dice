@@ -21,19 +21,24 @@ import kotlin.random.Random
 class MainActivity : Activity(), SensorEventListener {
     private lateinit var diceView: DiceView
     private lateinit var sensorManager: SensorManager
+    private var shakeSensor: Sensor? = null
     private var lastShake = 0L
+    private val gravity = FloatArray(3)
+    private val gravityInitialized = booleanArrayOf(false, false, false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         diceView = DiceView(this) { rollDice() }
         setContentView(diceView)
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        shakeSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
+            ?: sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     }
 
     override fun onResume() {
         super.onResume()
-        sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.also {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        shakeSensor?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
         }
     }
 
@@ -43,12 +48,32 @@ class MainActivity : Activity(), SensorEventListener {
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        val x = event.values[0]
-        val y = event.values[1]
-        val z = event.values[2]
-        val force = sqrt(x * x + y * y + z * z)
+        val acceleration = if (event.sensor.type == Sensor.TYPE_LINEAR_ACCELERATION) {
+            sqrt(
+                event.values[0] * event.values[0] +
+                event.values[1] * event.values[1] +
+                event.values[2] * event.values[2]
+            )
+        } else {
+            // Убираем постоянную составляющую гравитации из показаний акселерометра.
+            val alpha = 0.8f
+            for (i in 0..2) {
+                if (!gravityInitialized[i]) {
+                    gravity[i] = event.values[i]
+                    gravityInitialized[i] = true
+                } else {
+                    gravity[i] = alpha * gravity[i] + (1f - alpha) * event.values[i]
+                }
+            }
+            val x = event.values[0] - gravity[0]
+            val y = event.values[1] - gravity[1]
+            val z = event.values[2] - gravity[2]
+            sqrt(x * x + y * y + z * z)
+        }
+
         val now = System.currentTimeMillis()
-        if (force > 16f && now - lastShake > 850) {
+        // Срабатываем только на резкое движение, не на обычный наклон телефона.
+        if (acceleration > 12.5f && now - lastShake > 1100L) {
             lastShake = now
             rollDice()
         }
