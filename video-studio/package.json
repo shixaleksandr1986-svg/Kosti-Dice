@@ -1,0 +1,24 @@
+{
+  "name": "kosti-dice-retro-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion video studio for 1980s-inspired portrait videos",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Retro80s out/retro-80s.mp4",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "remotion": "^4.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/node": "22.10.2",
+    "typescript": "5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
